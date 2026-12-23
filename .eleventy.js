@@ -213,11 +213,22 @@ module.exports = async function (eleventyConfig) {
         return "";
     }
 
-    // Zmenšená verze obrázku pro text článku: 012-model.jpg -> 012-model-nahled.jpg.
-    // Když neexistuje, použije se původní obrázek.
-    function previewSrc(src) {
-        const preview = src.replace(/(\.\w+)$/, "-nahled$1");
-        return fs.existsSync(path.join(__dirname, "src", preview)) ? preview : src;
+    // Zmenšené verze obrázku pro text článku: 012-model.jpg -> 012-model-800.jpg.
+    // Prohlížeč si vybere velikost podle displeje. Velký skok dolů by dělal sám a zubatě.
+    // Když zmenšené verze neexistují, použije se původní obrázek.
+    const PREVIEW_WIDTHS = [400, 800, 1400];
+    const FIGURE_SIZES = "(max-width: 760px) 90vw, 700px";
+    const GALLERY_SIZES = "(max-width: 600px) 90vw, 380px";
+
+    function previewAttributes(src) {
+        const previews = PREVIEW_WIDTHS
+            .map(width => ({ width, src: src.replace(/(\.\w+)$/, `-${width}$1`) }))
+            .filter(preview => fs.existsSync(path.join(__dirname, "src", preview.src)));
+        if (!previews.length) return `src="${escapeHtml(src)}"`;
+
+        const srcset = previews.map(preview => `${preview.src} ${preview.width}w`).join(", ");
+        const fallback = previews[previews.length - 1].src;
+        return `src="${escapeHtml(fallback)}" srcset="${escapeHtml(srcset)}" sizes="${FIGURE_SIZES}"`;
     }
 
     // Obrázek, který jde rozkliknout na celou obrazovku (lightbox.js).
@@ -225,13 +236,13 @@ module.exports = async function (eleventyConfig) {
     eleventyConfig.addShortcode("figure", function(src, caption = "", size = "text", alt = "") {
         const figcaption = caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : "";
         return `<figure class="figure ${escapeHtml(size)}">`
-            + `<a class="figure-zoom" href="${escapeHtml(src)}"><img src="${escapeHtml(previewSrc(src))}" alt="${escapeHtml(alt || caption)}" loading="lazy"${imageSizeAttributes(src)}></a>`
+            + `<a class="figure-zoom" href="${escapeHtml(src)}"><img ${previewAttributes(src)} alt="${escapeHtml(alt || caption)}" loading="lazy"${imageSizeAttributes(src)}></a>`
             + `${figcaption}</figure>`;
     });
 
     // Mřížka náhledů, dovnitř patří shortcody figure
     eleventyConfig.addPairedShortcode("gallery", function(content) {
-        return `<div class="gallery">\n${content.trim()}\n</div>`;
+        return `<div class="gallery">\n${content.trim().replaceAll(FIGURE_SIZES, GALLERY_SIZES)}\n</div>`;
     });
 
     return {

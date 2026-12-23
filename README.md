@@ -125,12 +125,12 @@ Kolem shortcodu nech prázdný řádek.
 šipkami. Polaroid zůstává jen jako ozdoba. Galerie ořezává náhledy na 4:3,
 po rozkliknutí je vidět celý obrázek.
 
-Vedle velkého obrázku může ležet zmenšený s koncovkou `-nahled` (`012-model.jpg` a
-`012-model-nahled.jpg`). Článek pak ukáže malý a velký se stáhne až po rozkliknutí.
-Do galerie stačí šířka 800 px, pro samostatný obrázek 1400 px:
+Vedle velkého obrázku můžou ležet zmenšené verze s šířkou v názvu (`012-model.jpg` a
+`012-model-800.jpg`). Prohlížeč si vybere tu, která sedí displeji, a velký obrázek stáhne
+až po rozkliknutí. Do galerie patří šířky 400 a 800, k samostatnému obrázku 800 a 1400:
 
 ```bash
-sips -s formatOptions 72 --resampleWidth 800 012-model.jpg --out 012-model-nahled.jpg
+for w in 400 800; do sips -s formatOptions 78 --resampleWidth $w 012-model.jpg --out 012-model-$w.jpg; done
 ```
 
 Fotky před vložením zmenši a odstraň z nich metadata: telefon do nich ukládá GPS polohu.
