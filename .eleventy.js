@@ -213,12 +213,19 @@ module.exports = async function (eleventyConfig) {
         return "";
     }
 
+    // Zmenšená verze obrázku pro text článku: 012-model.jpg -> 012-model-nahled.jpg.
+    // Když neexistuje, použije se původní obrázek.
+    function previewSrc(src) {
+        const preview = src.replace(/(\.\w+)$/, "-nahled$1");
+        return fs.existsSync(path.join(__dirname, "src", preview)) ? preview : src;
+    }
+
     // Obrázek, který jde rozkliknout na celou obrazovku (lightbox.js).
     // Bez JavaScriptu odkaz otevře samotný obrázek. Velikost: "text" (výchozí) nebo "wide".
     eleventyConfig.addShortcode("figure", function(src, caption = "", size = "text", alt = "") {
         const figcaption = caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : "";
         return `<figure class="figure ${escapeHtml(size)}">`
-            + `<a class="figure-zoom" href="${escapeHtml(src)}"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt || caption)}" loading="lazy"${imageSizeAttributes(src)}></a>`
+            + `<a class="figure-zoom" href="${escapeHtml(src)}"><img src="${escapeHtml(previewSrc(src))}" alt="${escapeHtml(alt || caption)}" loading="lazy"${imageSizeAttributes(src)}></a>`
             + `${figcaption}</figure>`;
     });
 
