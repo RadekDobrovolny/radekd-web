@@ -176,6 +176,57 @@ module.exports = async function (eleventyConfig) {
 </div>`;
     });
 
+    const escapeHtml = text => String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+    // Rozměry místního JPEG/PNG, ať si prohlížeč předem vyhradí místo a text při načítání neposkakuje
+    const fs = require("fs");
+    const path = require("path");
+
+    function imageSizeAttributes(src) {
+        const file = path.join(__dirname, "src", src);
+        if (!src.startsWith("/")) return "";
+        if (!fs.existsSync(file)) {
+            console.warn(`[figure] obrázek neexistuje: ${src}`);
+            return "";
+        }
+        const data = fs.readFileSync(file);
+        const attributes = (width, height) => ` width="${width}" height="${height}"`;
+
+        if (data.length > 24 && data.toString("latin1", 1, 4) === "PNG") {
+            return attributes(data.readUInt32BE(16), data.readUInt32BE(20));
+        }
+        if (data.length > 4 && data.readUInt16BE(0) === 0xffd8) {
+            // JPEG: rozměry jsou v bloku SOF (C0–CF kromě C4, C8 a CC)
+            let offset = 2;
+            while (offset + 9 < data.length && data[offset] === 0xff) {
+                const marker = data[offset + 1];
+                if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+                    return attributes(data.readUInt16BE(offset + 7), data.readUInt16BE(offset + 5));
+                }
+                offset += 2 + data.readUInt16BE(offset + 2);
+            }
+        }
+        return "";
+    }
+
+    // Obrázek, který jde rozkliknout na celou obrazovku (lightbox.js).
+    // Bez JavaScriptu odkaz otevře samotný obrázek. Velikost: "text" (výchozí) nebo "wide".
+    eleventyConfig.addShortcode("figure", function(src, caption = "", size = "text", alt = "") {
+        const figcaption = caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : "";
+        return `<figure class="figure ${escapeHtml(size)}">`
+            + `<a class="figure-zoom" href="${escapeHtml(src)}"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt || caption)}" loading="lazy"${imageSizeAttributes(src)}></a>`
+            + `${figcaption}</figure>`;
+    });
+
+    // Mřížka náhledů, dovnitř patří shortcody figure
+    eleventyConfig.addPairedShortcode("gallery", function(content) {
+        return `<div class="gallery">\n${content.trim()}\n</div>`;
+    });
+
     return {
         dir: {
             input: "src",

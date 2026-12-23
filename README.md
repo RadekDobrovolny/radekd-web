@@ -104,6 +104,29 @@ tags:
   protějšek nebo se liší datum, obrázek či tagy.
 - **Datum** vypisuje layout podle jazyka (`7. února 2026` / `Feb 7, 2026`).
 
+### Obrázky v článku
+
+Kolem shortcodu nech prázdný řádek.
+
+```liquid
+{% figure "/assets/images/posts/012-model.jpg", "Popisek pod obrázkem" %}
+{% figure "/assets/images/posts/012-model.jpg", "Přes celou šířku karty", "wide" %}
+{% figure "/assets/images/posts/012-model.jpg", "", "text", "Popis pro čtečky, když chybí popisek" %}
+
+{% gallery %}
+{% figure "/assets/images/posts/012-a.jpg", "První" %}
+{% figure "/assets/images/posts/012-b.jpg", "Druhá" %}
+{% endgallery %}
+
+{% polaroid "left", "/assets/images/posts/012-foto.jpg", "Popisek" %}
+```
+
+`figure` i obrázky v `gallery` jdou rozkliknout na celou obrazovku a listovat
+šipkami. Polaroid zůstává jen jako ozdoba. Galerie ořezává náhledy na 4:3,
+po rozkliknutí je vidět celý obrázek.
+
+Fotky před vložením zmenši a odstraň z nich metadata: telefon do nich ukládá GPS polohu.
+
 ## SEO
 
 - ✅ `robots.txt` - Pravidla pro crawlery
